@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Checkout Flow — Sequence Diagram</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; background: #f5f6fa; display: flex; flex-direction: column; align-items: center; padding: 32px 16px; }
+  h1 { font-size: 18px; font-weight: 700; color: #222; margin-bottom: 4px; }
+  p.sub { font-size: 12px; color: #888; margin-bottom: 24px; }
+
+  .diagram-wrapper {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    overflow-x: auto;
+    padding: 24px 32px 40px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.08);
+    width: 100%;
+    max-width: 1100px;
+  }
+
+  svg { display: block; }
+
+  /* ── Participant boxes ── */
+  .part-box { fill: #fff; stroke: #555; stroke-width: 1.5; }
+  .part-icon { font-size: 22px; }
+  .part-label { font-size: 13px; font-weight: 600; fill: #222; }
+
+  /* ── Lifelines ── */
+  .lifeline { stroke: #999; stroke-width: 1.2; stroke-dasharray: 6 4; }
+
+  /* ── Activation bars ── */
+  .actbar { fill: #ccc; stroke: #999; stroke-width: 1; }
+
+  /* ── Arrows ── */
+  .arrow-solid { stroke: #333; stroke-width: 1.5; fill: none; }
+  .arrow-dashed { stroke: #555; stroke-width: 1.5; fill: none; stroke-dasharray: 6 3; }
+  .arrowhead { fill: #333; }
+
+  /* ── Labels on arrows ── */
+  .msg-label { font-size: 11.5px; fill: #111; font-weight: 600; }
+  .note-label { font-size: 10.5px; fill: #666; font-style: italic; }
+
+  /* ── Fragment boxes (alt / opt / loop) ── */
+  .frag-box { fill: none; stroke: #888; stroke-width: 1.2; }
+  .frag-tag { fill: #eee; stroke: #888; stroke-width: 1.2; }
+  .frag-kw { font-size: 11px; font-weight: 700; fill: #333; }
+  .frag-guard { font-size: 10.5px; fill: #555; font-style: italic; }
+  .frag-divider { stroke: #bbb; stroke-width: 1; stroke-dasharray: 4 3; }
+</style>
+</head>
+<body>
+<h1>Order Checkout — UML Sequence Diagram</h1>
+<p class="sub">E-Commerce Platform · Happy Path + Failure Scenarios</p>
+<div class="diagram-wrapper">
+<svg id="seq" xmlns="http://www.w3.org/2000/svg" width="1040" height="1480">
+<defs>
+  <marker id="ah" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+    <polygon points="0 0, 8 3, 0 6" class="arrowhead"/>
+  </marker>
+  <marker id="aho" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+    <polygon points="0 0, 8 3, 0 6" fill="none" stroke="#333" stroke-width="1.2"/>
+  </marker>
+</defs>
+
+<!-- ═══════════════ PARTICIPANTS ═══════════════ -->
+<!-- x positions: Client=80, Gateway=220, Cart=360, Product=490, Inventory=620, Order=750, Payment=880, Kafka=980 -->
+
+<!-- Client -->
+<text x="80" y="36" text-anchor="middle" class="part-icon">🖥️</text>
+<rect x="30" y="46" width="100" height="30" rx="4" class="part-box"/>
+<text x="80" y="66" text-anchor="middle" class="part-label">Client</text>
+
+<!-- API Gateway -->
+<text x="220" y="36" text-anchor="middle" class="part-icon">🔀</text>
+<rect x="160" y="46" width="120" height="30" rx="4" class="part-box"/>
+<text x="220" y="66" text-anchor="middle" class="part-label">API Gateway</text>
+
+<!-- Cart Service -->
+<text x="360" y="36" text-anchor="middle" class="part-icon">🛒</text>
+<rect x="305" y="46" width="110" height="30" rx="4" class="part-box"/>
+<text x="360" y="66" text-anchor="middle" class="part-label">Cart Service</text>
+
+<!-- Product Service -->
+<text x="490" y="36" text-anchor="middle" class="part-icon">📦</text>
+<rect x="430" y="46" width="120" height="30" rx="4" class="part-box"/>
+<text x="490" y="66" text-anchor="middle" class="part-label">Product Service</text>
+
+<!-- Inventory Service -->
+<text x="630" y="36" text-anchor="middle" class="part-icon">🏭</text>
+<rect x="570" y="46" width="120" height="30" rx="4" class="part-box"/>
+<text x="630" y="66" text-anchor="middle" class="part-label">Inventory Svc</text>
+
+<!-- Order Service -->
+<text x="770" y="36" text-anchor="middle" class="part-icon">📋</text>
+<rect x="712" y="46" width="116" height="30" rx="4" class="part-box"/>
+<text x="770" y="66" text-anchor="middle" class="part-label">Order Service</text>
+
+<!-- Payment Service -->
+<text x="900" y="36" text-anchor="middle" class="part-icon">💳</text>
+<rect x="843" y="46" width="114" height="30" rx="4" class="part-box"/>
+<text x="900" y="66" text-anchor="middle" class="part-label">Payment Svc</text>
+
+<!-- Kafka -->
+<text x="1005" y="36" text-anchor="middle" class="part-icon">⚡</text>
+<rect x="965" y="46" width="70" height="30" rx="4" class="part-box"/>
+<text x="1000" y="66" text-anchor="middle" class="part-label">Kafka</text>
+
+<!-- ═══════════════ LIFELINES ═══════════════ -->
+<line x1="80"   y1="76" x2="80"   y2="1470" class="lifeline"/>
+<line x1="220"  y1="76" x2="220"  y2="1470" class="lifeline"/>
+<line x1="360"  y1="76" x2="360"  y2="1470" class="lifeline"/>
+<line x1="490"  y1="76" x2="490"  y2="1470" class="lifeline"/>
+<line x1="630"  y1="76" x2="630"  y2="1470" class="lifeline"/>
+<line x1="770"  y1="76" x2="770"  y2="1470" class="lifeline"/>
+<line x1="900"  y1="76" x2="900"  y2="1470" class="lifeline"/>
+<line x1="1000" y1="76" x2="1000" y2="1470" class="lifeline"/>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 1 — ADD TO CART
+════════════════════════════════════════════════ -->
+<text x="16" y="102" class="note-label" font-size="11" font-weight="600" fill="#888">STEP 1 — Add to Cart</text>
+
+<!-- Client → Gateway -->
+<line x1="80" y1="116" x2="214" y2="116" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="145" y="112" text-anchor="middle" class="msg-label">POST /cart/items</text>
+
+<!-- Activation bar: Gateway -->
+<rect x="215" y="116" width="10" height="72" class="actbar"/>
+
+<!-- Gateway → Cart -->
+<line x1="225" y1="128" x2="354" y2="128" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="150" y="143" class="note-label" x="288" text-anchor="middle">Forward + X-User-Id</text>
+<text x="288" y="143" text-anchor="middle" class="note-label">Forward + X-User-Id</text>
+
+<!-- Activation bar: Cart -->
+<rect x="355" y="128" width="10" height="52" class="actbar"/>
+
+<!-- Cart → Product -->
+<line x1="365" y1="142" x2="484" y2="142" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="424" y="138" text-anchor="middle" class="msg-label">validateVariant()</text>
+<line x1="484" y1="156" x2="365" y2="156" class="arrow-dashed" marker-end="url(#ah)"/>
+<text x="424" y="152" text-anchor="middle" class="note-label">price snapshot</text>
+
+<!-- Cart → Inventory -->
+<line x1="365" y1="168" x2="624" y2="168" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="494" y="164" text-anchor="middle" class="msg-label">checkAvailability()</text>
+<line x1="624" y1="180" x2="365" y2="180" class="arrow-dashed" marker-end="url(#ah)"/>
+<text x="494" y="176" text-anchor="middle" class="note-label">200 OK / 409</text>
+
+<!-- Cart → Gateway (response) -->
+<line x1="355" y1="188" x2="225" y2="188" class="arrow-dashed" marker-end="url(#ah)"/>
+<!-- Gateway → Client -->
+<line x1="215" y1="192" x2="86" y2="192" class="arrow-dashed" marker-end="url(#ah)"/>
+<text x="145" y="188" text-anchor="middle" class="note-label">200 Cart Updated</text>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 2 — CREATE ORDER
+════════════════════════════════════════════════ -->
+<text x="16" y="218" class="note-label" font-size="11" font-weight="600" fill="#888">STEP 2 — Create Order</text>
+
+<!-- Client → Gateway -->
+<line x1="80" y1="232" x2="214" y2="232" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="147" y="228" text-anchor="middle" class="msg-label">POST /orders (Idempotency-Key)</text>
+
+<rect x="215" y="232" width="10" height="260" class="actbar"/>
+<rect x="765" y="248" width="10" height="232" class="actbar"/>
+
+<!-- Gateway → Order -->
+<line x1="225" y1="248" x2="764" y2="248" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="494" y="244" text-anchor="middle" class="msg-label">Forward (mTLS)</text>
+
+<!-- Order: idempotency check -->
+<text x="780" y="265" class="note-label">① check Idempotency-Key (24h cache)</text>
+
+<!-- Order → Cart -->
+<line x1="775" y1="278" x2="366" y2="278" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="570" y="274" text-anchor="middle" class="msg-label">fetchCart() + coupon</text>
+<line x1="366" y1="290" x2="775" y2="290" class="arrow-dashed" marker-end="url(#ah)"/>
+<text x="570" y="286" text-anchor="middle" class="note-label">cart items + discount</text>
+
+<!-- Order → Product (snapshot) -->
+<line x1="775" y1="304" x2="496" y2="304" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="634" y="300" text-anchor="middle" class="msg-label">snapshotPrices()</text>
+<line x1="496" y1="316" x2="775" y2="316" class="arrow-dashed" marker-end="url(#ah)"/>
+<text x="634" y="312" text-anchor="middle" class="note-label">productName, SKU, price</text>
+
+<!-- ALT fragment: reserve stock -->
+<rect x="12" y="326" width="754" height="80" class="frag-box"/>
+<rect x="12" y="326" width="90" height="18" rx="2" class="frag-tag"/>
+<text x="20" y="339" class="frag-kw">alt</text>
+<text x="56" y="339" class="frag-guard">[sufficient stock]</text>
+
+<!-- Order → Inventory reserve -->
+<line x1="775" y1="342" x2="636" y2="342" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="705" y="338" text-anchor="middle" class="msg-label">reserve(orderId, qty)</text>
+<rect x="626" y="342" width="10" height="24" class="actbar"/>
+<line x1="636" y1="366" x2="775" y2="366" class="arrow-dashed" marker-end="url(#ah)"/>
+<text x="705" y="362" text-anchor="middle" class="note-label">200 Reserved (PENDING)</text>
+
+<!-- ALT divider -->
+<line x1="12" y1="378" x2="766" y2="378" class="frag-divider"/>
+<text x="20" y="392" class="frag-guard">[insufficient stock → 409]</text>
+<line x1="775" y1="392" x2="86" y2="392" class="arrow-dashed" marker-end="url(#ah)"/>
+<text x="430" y="388" text-anchor="middle" class="msg-label" fill="#c00">409 Conflict — Order aborted</text>
+
+<!-- Order → Product: claim coupon -->
+<line x1="775" y1="418" x2="496" y2="418" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="634" y="414" text-anchor="middle" class="msg-label">claimCoupon() atomic</text>
+<line x1="496" y1="430" x2="775" y2="430" class="arrow-dashed" marker-end="url(#ah)"/>
+
+<!-- Order: persist -->
+<text x="780" y="448" class="note-label">② Persist Order(PENDING) + OrderItems</text>
+<text x="780" y="461" class="note-label">    + idempotency_key + outbox_event  @Transactional</text>
+
+<!-- Order → Gateway response -->
+<line x1="765" y1="476" x2="225" y2="476" class="arrow-dashed" marker-end="url(#ah)"/>
+<line x1="215" y1="482" x2="86" y2="482" class="arrow-dashed" marker-end="url(#ah)"/>
+<text x="494" y="472" text-anchor="middle" class="note-label">201 Created {orderId} — Cart NOT cleared yet</text>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 3 — PAYMENT INTENT
+════════════════════════════════════════════════ -->
+<text x="16" y="508" class="note-label" font-size="11" font-weight="600" fill="#888">STEP 3 — Payment Intent</text>
+
+<line x1="80" y1="522" x2="214" y2="522" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="147" y="518" text-anchor="middle" class="msg-label">POST /payments/intent</text>
+
+<rect x="215" y="522" width="10" height="80" class="actbar"/>
+<rect x="895" y="538" width="10" height="52" class="actbar"/>
+
+<line x1="225" y1="538" x2="894" y2="538" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="560" y="534" text-anchor="middle" class="msg-label">Forward (mTLS)</text>
+
+<!-- Payment → Order: verify -->
+<line x1="895" y1="552" x2="776" y2="552" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="835" y="548" text-anchor="middle" class="msg-label">verifyOrderPending()</text>
+<line x1="776" y1="564" x2="895" y2="564" class="arrow-dashed" marker-end="url(#ah)"/>
+<text x="835" y="560" text-anchor="middle" class="note-label">200 OK — stock guaranteed reserved</text>
+
+<!-- Payment: create Stripe PI -->
+<text x="905" y="580" class="note-label">Create Stripe PaymentIntent</text>
+
+<line x1="895" y1="592" x2="225" y2="592" class="arrow-dashed" marker-end="url(#ah)"/>
+<line x1="215" y1="598" x2="86" y2="598" class="arrow-dashed" marker-end="url(#ah)"/>
+<text x="550" y="588" text-anchor="middle" class="note-label">200 { clientSecret }</text>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 4 — STRIPE CONFIRM
+════════════════════════════════════════════════ -->
+<text x="16" y="624" class="note-label" font-size="11" font-weight="600" fill="#888">STEP 4 — Stripe Confirm &amp; Webhook</text>
+
+<line x1="80" y1="638" x2="894" y2="638" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="487" y="634" text-anchor="middle" class="msg-label">stripe.confirmPayment(clientSecret)</text>
+
+<!-- Stripe webhook -->
+<text x="905" y="658" class="note-label">Stripe sends webhook</text>
+<line x1="895" y1="666" x2="226" y2="666" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="560" y="662" text-anchor="middle" class="msg-label">POST /payments/webhook (bypasses JWT)</text>
+
+<rect x="895" y="666" width="10" height="72" class="actbar"/>
+
+<!-- Payment: verify sig -->
+<text x="905" y="682" class="note-label">Verify Stripe-Signature</text>
+<!-- Payment: record + outbox -->
+<text x="905" y="696" class="note-label">Record Payment(CAPTURED)</text>
+<text x="905" y="710" class="note-label">Save outbox_event (payment.captured)</text>
+
+<!-- Payment → Kafka -->
+<line x1="905" y1="722" x2="994" y2="722" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="948" y="718" text-anchor="middle" class="msg-label">payment.captured</text>
+<text x="948" y="730" text-anchor="middle" class="note-label">key=orderId</text>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 5 — EVENT FAN-OUT
+════════════════════════════════════════════════ -->
+<text x="16" y="758" class="note-label" font-size="11" font-weight="600" fill="#888">STEP 5 — Event Fan-Out (payment.captured)</text>
+
+<!-- par frame -->
+<rect x="12" y="768" width="980" height="320" class="frag-box"/>
+<rect x="12" y="768" width="56" height="18" rx="2" class="frag-tag"/>
+<text x="20" y="781" class="frag-kw">par</text>
+
+<!-- ── Branch A: Order Svc ── -->
+<text x="20" y="800" class="frag-guard">[Order Service]</text>
+<line x1="994" y1="810" x2="776" y2="810" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="884" y="806" text-anchor="middle" class="msg-label">consume payment.captured</text>
+<rect x="765" y="810" width="10" height="44" class="actbar"/>
+<text x="780" y="828" class="note-label">Transition PENDING → PAID</text>
+<line x1="765" y1="840" x2="366" y2="840" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="565" y="836" text-anchor="middle" class="msg-label">clearCart() — best effort</text>
+<line x1="366" y1="852" x2="765" y2="852" class="arrow-dashed" marker-end="url(#ah)"/>
+
+<!-- divider -->
+<line x1="12" y1="870" x2="992" y2="870" class="frag-divider"/>
+
+<!-- ── Branch B: Inventory Svc ── -->
+<text x="20" y="888" class="frag-guard">[Inventory Service]</text>
+<line x1="994" y1="898" x2="636" y2="898" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="814" y="894" text-anchor="middle" class="msg-label">consume payment.captured</text>
+<rect x="626" y="898" width="10" height="44" class="actbar"/>
+<text x="641" y="916" class="note-label">PENDING → COMMITTED</text>
+<text x="641" y="930" class="note-label">quantity -= qty, reserved -= qty</text>
+
+<!-- divider -->
+<line x1="12" y1="958" x2="992" y2="958" class="frag-divider"/>
+
+<!-- ── Branch C: Notification Svc ── -->
+<text x="20" y="976" class="frag-guard">[Notification Service]</text>
+<line x1="994" y1="986" x2="226" y2="986" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="610" y="982" text-anchor="middle" class="msg-label">consume payment.captured</text>
+<rect x="215" y="986" width="10" height="56" class="actbar"/>
+
+<!-- opt: idempotency check -->
+<rect x="228" y="994" width="440" height="40" class="frag-box"/>
+<rect x="228" y="994" width="54" height="16" rx="2" class="frag-tag"/>
+<text x="234" y="1006" class="frag-kw">opt</text>
+<text x="292" y="1006" class="frag-guard">[not yet in processed_events]</text>
+<text x="238" y="1024" class="note-label">INSERT processed_events(event_id) — PK constraint</text>
+
+<line x1="225" y1="1040" x2="86" y2="1040" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="153" y="1036" text-anchor="middle" class="msg-label">SendGrid — Order Confirmation</text>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 6 — PAYMENT FAILED ALT
+════════════════════════════════════════════════ -->
+<text x="16" y="1118" class="note-label" font-size="11" font-weight="600" fill="#888">ALT — Payment Failed Scenario</text>
+
+<rect x="12" y="1130" width="980" height="216" class="frag-box"/>
+<rect x="12" y="1130" width="56" height="18" rx="2" class="frag-tag"/>
+<text x="20" y="1143" class="frag-kw">alt</text>
+<text x="56" y="1143" class="frag-guard">[payment_intent.payment_failed webhook]</text>
+
+<!-- Stripe → Payment webhook -->
+<line x1="994" y1="1158" x2="906" y2="1158" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="950" y="1154" text-anchor="middle" class="msg-label">payment.failed webhook</text>
+<rect x="895" y="1158" width="10" height="34" class="actbar"/>
+<text x="907" y="1176" class="note-label">Record Payment(FAILED) + outbox_event</text>
+<line x1="905" y1="1196" x2="994" y2="1196" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="948" y="1192" text-anchor="middle" class="msg-label">payment.failed (key=orderId)</text>
+
+<!-- par: Order cancel + Inventory release + Notification -->
+<rect x="20" y="1208" width="964" height="130" class="frag-box"/>
+<rect x="20" y="1208" width="56" height="16" rx="2" class="frag-tag"/>
+<text x="26" y="1220" class="frag-kw">par</text>
+
+<line x1="994" y1="1230" x2="776" y2="1230" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="884" y="1226" text-anchor="middle" class="note-label">Order: PENDING → CANCELLED</text>
+
+<line x1="12" y1="1248" x2="984" y2="1248" class="frag-divider"/>
+<line x1="994" y1="1258" x2="636" y2="1258" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="814" y="1254" text-anchor="middle" class="note-label">Inventory: release PENDING reservations</text>
+
+<line x1="12" y1="1276" x2="984" y2="1276" class="frag-divider"/>
+<line x1="994" y1="1286" x2="86" y2="1286" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="540" y="1282" text-anchor="middle" class="note-label">Notification: Payment Failure Alert to Customer</text>
+
+<text x="80" y="1318" text-anchor="middle" class="note-label" font-style="italic" fill="#666">Cart intact — Customer can retry</text>
+
+<!-- ═══════════════════════════════════════════════
+     SECTION 7 — ABANDONED ORDER
+════════════════════════════════════════════════ -->
+<text x="16" y="1360" class="note-label" font-size="11" font-weight="600" fill="#888">LOOP — Abandoned Order Cleanup (ShedLock, every 5 min)</text>
+
+<rect x="12" y="1372" width="980" height="90" class="frag-box"/>
+<rect x="12" y="1372" width="56" height="18" rx="2" class="frag-tag"/>
+<text x="20" y="1385" class="frag-kw">loop</text>
+<text x="56" y="1385" class="frag-guard">[PENDING orders older than 30 min with no captured payment]</text>
+
+<line x1="770" y1="1400" x2="770" y2="1400"/>
+<text x="400" y="1400" text-anchor="middle" class="note-label">Order Service: Transition PENDING → CANCELLED · publish order.cancelled via outbox</text>
+<line x1="994" y1="1415" x2="636" y2="1415" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="814" y="1411" text-anchor="middle" class="note-label">Inventory: release PENDING reservations</text>
+<line x1="994" y1="1432" x2="86" y2="1432" class="arrow-solid" marker-end="url(#ah)"/>
+<text x="540" y="1428" text-anchor="middle" class="note-label">Notification: Cancellation email · Cart remains intact</text>
+
+<!-- Footer -->
+<text x="1030" y="1478" text-anchor="end" font-size="10" fill="#bbb">E-Commerce Platform · Sequence Diagram</text>
+</svg>
+</div>
+</body>
+</html>
